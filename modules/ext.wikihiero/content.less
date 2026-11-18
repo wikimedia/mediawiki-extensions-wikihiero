@@ -25,3 +25,48 @@ table.mw-hiero-table td {
 .mw-mirrored {
 	transform: scaleX( -1 );
 }
+
+/* Noto Sans Egyptian Hieroglyphs, a foreign resource, see lib/foreign-resources.yaml. This module is
+only added to pages with <hiero>, and the browser downloads the font only when a
+sign on the page is rendered as text.
+No unicode-range: it must not exclude U+0020, else the line strut takes the
+metrics of a fallback font and moves the baseline. */
+@font-face {
+	font-family: 'Noto Sans Egyptian Hieroglyphs';
+	src: url( ../../lib/noto-sans-egyptian-hieroglyphs/NotoSansEgyptianHieroglyphs-Regular.ttf ) format( 'truetype' );
+	/* stylelint-disable-next-line plugin/no-unsupported-browser-features */
+	font-display: block;
+	/* The glyph positions are computed from the baseline. These values put the
+	baseline 1em below the top of a line box with line-height 1. The font has
+	ascent 1.324em and descent 0.326em, which give almost the same baseline
+	(0.999em) in browsers that ignore these values. */
+	ascent-override: 100%;
+	descent-override: 0%;
+	line-gap-override: 0%;
+}
+
+/* A sign rendered as text. The outer span takes the size of the ink of the
+glyph and, like an image, has its baseline at its bottom edge. The inner span
+places the character in that box. */
+.mw-hiero-sign {
+	display: inline-block;
+	position: relative;
+	vertical-align: middle;
+
+	> span {
+		position: absolute;
+		color: @color-emphasized;
+		/* The font has thin, often double lines. The stroke fills them in and makes
+		the signs about as bold as the images. */
+		-webkit-text-stroke: 0.03em currentcolor;
+		font-family: 'Noto Sans Egyptian Hieroglyphs', sans-serif;
+		font-style: normal;
+		font-weight: normal;
+		font-synthesis: none;
+		line-height: 1;
+		letter-spacing: normal;
+		text-indent: 0;
+		text-transform: none;
+		white-space: nowrap;
+	}
+}

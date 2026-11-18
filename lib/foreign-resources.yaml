@@ -1,0 +1,29 @@
+# Third-party files of this extension, managed by MediaWiki core's
+# maintenance/manageForeignResources.php. See the documentation in core's
+# resources/lib/foreign-resources.yaml for the format.
+#
+# To update a library, change "src" and "version", empty "integrity", then run:
+#
+#   php maintenance/run.php manageForeignResources make-sri \
+#     noto-sans-egyptian-hieroglyphs --extension WikiHiero
+#   php maintenance/run.php manageForeignResources update \
+#     noto-sans-egyptian-hieroglyphs --extension WikiHiero
+#
+# After an update of the font, also run maintenance/generateTables.php.
+
+noto-sans-egyptian-hieroglyphs:
+  # The release zip on GitHub redirects to an expiring URL, so the files come
+  # from the repositories at the commits of release v2.002.
+  type: multi-file
+  license: OFL-1.1
+  homepage: https://github.com/notofonts/egyptian-hieroglyphs
+  authors: The Noto Project Authors
+  version: "2.002"
+  purl: pkg:github/notofonts/egyptian-hieroglyphs@08dec90190624040743ebb4e28d5552ae3d60862
+  files:
+    NotoSansEgyptianHieroglyphs-Regular.ttf:
+      src: https://raw.githubusercontent.com/notofonts/notofonts.github.io/20fbfee56fd400ef74c05da31899400036755f07/fonts/NotoSansEgyptianHieroglyphs/unhinted/ttf/NotoSansEgyptianHieroglyphs-Regular.ttf
+      integrity: sha384-JfzQUnm1/exJ70P/Ff6T50eB6lqqIK6PYY9aTSe8HNc45a7vUKi3UApnZW4KY/5o
+    OFL.txt:
+      src: https://raw.githubusercontent.com/notofonts/egyptian-hieroglyphs/08dec90190624040743ebb4e28d5552ae3d60862/OFL.txt
+      integrity: sha384-i5WGFtDPbxT9yK4GqRms+UAe8374iVqTYmxy2jElKDb/prYjNuuENKfQxlE0Xx8s

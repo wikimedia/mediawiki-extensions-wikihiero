@@ -32,3 +32,28 @@
  Free Documentation License".
 
 //////////////////////////////////////////////////////////////////////////
+
+ Hieroglyphs font
+
+ Signs that have a Unicode equivalent are shown as text, with the Noto
+ Sans Egyptian Hieroglyphs font by the Noto Project Authors
+ (https://github.com/notofonts/egyptian-hieroglyphs), licensed under the
+ SIL Open Font License 1.1, see
+ lib/noto-sans-egyptian-hieroglyphs/OFL.txt. The PNG images are used for
+ the other signs.
+
+ The font is an unmodified copy, managed as a foreign resource in
+ lib/foreign-resources.yaml. That file also tells how to update it.
+
+ The images of the signs that are shown as text were deleted. The size
+ of such a sign comes from the ink box of its glyph in the font.
+ maintenance/generateTables.php makes data/tables.php from the images in
+ img/ and from the font. It also deletes the image of every sign that it
+ can render as text. Run it after a change to the images or to the font:
+
+   php maintenance/run.php extensions/wikihiero/maintenance/generateTables.php
+
+ To show a sign as an image again, restore its image from git history and
+ set its entry in UNICODE_OVERRIDES in generateTables.php to null.
+
+//////////////////////////////////////////////////////////////////////////

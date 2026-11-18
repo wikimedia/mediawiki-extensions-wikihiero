@@ -41,6 +41,7 @@
 			]
 		}
 	},
+	"ForeignResourcesDir": "lib",
 	"ResourceFileModulePaths": {
 		"localBasePath": "modules",
 		"remoteExtPath": "wikihiero/modules"

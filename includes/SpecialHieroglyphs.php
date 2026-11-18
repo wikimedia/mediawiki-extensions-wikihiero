@@ -140,7 +140,7 @@ class SpecialHieroglyphs extends SpecialPage {
 			$this->wanObjectCache->makeKey( 'hiero-list',
 				$langConv->getExtraHashOptions(),
 				WikiHiero::getImagePath(),
-				'1.2'
+				'1.3'
 			),
 			self::CACHE_EXPIRY,
 			function () {

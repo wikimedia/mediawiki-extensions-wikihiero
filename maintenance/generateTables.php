@@ -32,43 +32,263 @@ if ( $IP === false ) {
 }
 require_once "$IP/maintenance/Maintenance.php";
 
+/**
+ * Signs that have a Unicode equivalent are rendered as text with the Noto Sans
+ * Egyptian Hieroglyphs font, so this script deletes their images. Their size comes
+ * from the font. To show such a sign as an image again, restore its image from git
+ * history and remove it from the Unicode mapping.
+ */
 class GenerateTables extends Maintenance {
+
+	/** Foreign resource, see lib/foreign-resources.yaml */
+	private const FONT = 'lib/noto-sans-egyptian-hieroglyphs/NotoSansEgyptianHieroglyphs-Regular.ttf';
+
+	/**
+	 * WikiHiero codes whose Unicode name does not follow from the code.
+	 * null means that Unicode has no equivalent, so the image is kept.
+	 * Source: https://en.wiktionary.org/wiki/User:Vorziblix/Mismatches_between_WikiHiero,_Hieroglyphica,_and_Unicode
+	 */
+	private const UNICODE_OVERRIDES = [
+		// Different code.
+		'Aa40' => 'M001A', 'F37B' => 'F037A', 'F51B' => 'F051C', 'G7AA' => 'G007B',
+		'O29V' => 'O029A', 'V10A' => 'V011A', 'V11A' => 'V011B', 'Y1V' => 'Y001A',
+		// Prefabricated groups that Unicode encodes as one sign.
+		'D&t&N17' => 'I011A', 'nswt&bity' => 'L002A',
+		// Same code, different sign.
+		'F51A' => null, 'L3' => null,
+		// Not in Unicode, or the match is uncertain.
+		'A21A' => null, 'Aa41' => null, 'M43A' => null,
+		// Variants that would share one character with another sign.
+		'N33B' => null, 'N33C' => null, 'N35B' => null,
+		// Strokes, which the text stroke makes too heavy or the font draws too thin.
+		'Z1' => null, 'Z1s' => null, 'Z2' => null, 'Z2s' => null, 'Z2ss' => null, 'Z3' => null,
+		'Z3A' => null, 'Z3as' => null, 'Z4' => null, 'Z4B' => null, 'Z91' => null, 'Z92' => null,
+		'Z93' => null, 'Z94' => null,
+	];
+
+	/** Small variants of a sign: code => Unicode name of the sign */
+	private const SMALL_VARIANTS = [
+		'A1s' => 'A001', 'A2s' => 'A002', 'A40s' => 'A040', 'B1s' => 'B001', 'D58s' => 'D058',
+		'F31s' => 'F031', 'G1s' => 'G001', 'G5s' => 'G005', 'G17s' => 'G017', 'G43s' => 'G043',
+		'I1S' => 'I001', 'M12s' => 'M012', 'M17s' => 'M017', 'M23s' => 'M023', 'S29s' => 'S029',
+		'U35s' => 'U035', 'W19s' => 'W019',
+	];
+
+	/** Size of a small variant relative to its sign, as in their old images (27px and 38px high) */
+	private const SMALL_SIZE = 0.71;
+
+	/** Unicode block "Egyptian Hieroglyphs" */
+	private const FIRST_CODE_POINT = 0x13000;
+	private const LAST_CODE_POINT = 0x1342F;
 
 	public function __construct() {
 		parent::__construct();
-		$this->addDescription( 'Generate tables with hieroglyph information' );
+		$this->addDescription( 'Generate tables with hieroglyph information, '
+			. 'and delete the images of signs that are rendered as Unicode text' );
 		$this->requireExtension( 'WikiHiero' );
 
 		$this->moreTables = str_replace( "\r", '', $this->moreTables );
 	}
 
 	public function execute() {
-		$repo = new GitInfo( dirname( __DIR__ ) );
+		$root = dirname( __DIR__ );
+		$repo = new GitInfo( $root );
 		$gitVersion = $repo->getHeadSHA1() ?: '<unknown revision>';
+		$imgDir = "$root/img/";
+		$tablesFile = "$root/data/tables.php";
 
-		$wh_prefabs = "\$wh_prefabs = [\n";
-		$wh_files   = "\$wh_files   = [\n";
+		// All signs: the ones with an image, and the ones that a previous run rendered as text
+		$sizes = [];
+		foreach ( $this->listFiles( $imgDir ) as $file ) {
+			[ $width, $height ] = getimagesize( $imgDir . $file );
+			$sizes[WikiHiero::getCode( $file )] = [ $width, $height ];
+		}
+		$codes = array_map( 'strval', array_keys( $sizes + $this->readUnicodeTable( $tablesFile ) ) );
+		usort( $codes, static fn ( $a, $b ) => strnatcasecmp( self::getFileName( $a ), self::getFileName( $b ) ) );
 
-		$imgDir = dirname( __DIR__ ) . '/img/';
-
-		$files = $this->listFiles( $imgDir );
-		foreach ( $files as $file ) {
-			[ $width, $height, , ] = getimagesize( $imgDir . $file );
-			$wh_files .= "\t\"" . WikiHiero::getCode( $file ) . "\" => [ $width, $height ],\n";
-			if ( strstr( $file, '&' ) ) {
-				$wh_prefabs .= "\t\"" . WikiHiero::getCode( $file ) . "\",\n";
+		$bounds = $this->readGlyphBounds( "$root/" . self::FONT );
+		$unicode = [];
+		foreach ( $codes as $code ) {
+			$codePoint = $this->getCodePoint( $code );
+			if ( $codePoint !== null && isset( $bounds[$codePoint] ) ) {
+				$unicode[$code] = [ $codePoint, ...$bounds[$codePoint] ];
+				if ( isset( self::SMALL_VARIANTS[$code] ) ) {
+					$unicode[$code][] = self::SMALL_SIZE;
+				}
+			} elseif ( !isset( $sizes[$code] ) ) {
+				$this->fatalError( "$code is not in the font and has no image. "
+					. 'Restore img/' . self::getFileName( $code ) . " from git history.\n" );
 			}
 		}
 
+		$wh_prefabs = "\$wh_prefabs = [\n";
+		$wh_files   = "\$wh_files   = [\n";
+		$wh_unicode = "// Signs rendered as text: code => [ code point, xMin, yMin, xMax, yMax, size factor ]\n"
+			. "// The bounds are the ink box of the glyph in 1/1000 em, measured up from the baseline.\n"
+			. "// The size factor is only set for small variants, it defaults to 1.\n"
+			. "\$wh_unicode = [\n";
+		foreach ( $codes as $code ) {
+			if ( str_contains( $code, '&' ) ) {
+				$wh_prefabs .= "\t\"$code\",\n";
+			}
+			if ( isset( $unicode[$code] ) ) {
+				$wh_unicode .= "\t\"$code\" => [ " . sprintf( '0x%X', $unicode[$code][0] ) . ', '
+					. implode( ', ', array_slice( $unicode[$code], 1 ) ) . " ],\n";
+			} else {
+				[ $width, $height ] = $sizes[$code];
+				$wh_files .= "\t\"$code\" => [ $width, $height ],\n";
+			}
+		}
 		$wh_prefabs .= "];";
 		$wh_files .= "];";
+		$wh_unicode .= "];";
 
-		$file = fopen( dirname( __DIR__ ) . '/data/tables.php', 'w+' );
+		$file = fopen( $tablesFile, 'w+' );
 		fwrite( $file, "<?php\n\n" );
 		fwrite( $file, "// File created by generateTables.php version $gitVersion\n" );
 		fwrite( $file, '// on ' . date( 'Y-m-d \a\t H:i' ) . "\n\n" );
-		fwrite( $file, "$wh_prefabs\n\n$wh_files\n\n{$this->moreTables}\n" );
+		fwrite( $file, "$wh_prefabs\n\n$wh_files\n\n$wh_unicode\n\n{$this->moreTables}\n" );
 		fclose( $file );
+
+		$deleted = 0;
+		foreach ( $unicode as $code => $unused ) {
+			$path = $imgDir . self::getFileName( $code );
+			if ( is_file( $path ) ) {
+				unlink( $path );
+				$deleted++;
+			}
+		}
+		$this->output( count( $codes ) . ' signs, ' . count( $unicode )
+			. " rendered as text, $deleted images deleted\n" );
+	}
+
+	private static function getFileName( string $code ): string {
+		return WikiHiero::IMAGE_PREFIX . $code . '.' . WikiHiero::IMAGE_EXT;
+	}
+
+	/**
+	 * Reads $wh_unicode from the current tables
+	 *
+	 * @param string $path
+	 * @return array<string,array>
+	 */
+	private function readUnicodeTable( string $path ): array {
+		if ( !is_file( $path ) ) {
+			return [];
+		}
+		// Set by the required file
+		$wh_unicode = [];
+		require $path;
+		return $wh_unicode;
+	}
+
+	/**
+	 * Gets the Unicode code point of a WikiHiero code, if there is one
+	 */
+	private function getCodePoint( string $code ): ?int {
+		if ( array_key_exists( $code, self::UNICODE_OVERRIDES ) ) {
+			$name = self::UNICODE_OVERRIDES[$code];
+		} elseif ( isset( self::SMALL_VARIANTS[$code] ) ) {
+			$name = self::SMALL_VARIANTS[$code];
+		} elseif ( preg_match( '/^(Aa|NL|NU|[A-Z])(\d+)([A-Z]*)$/', $code, $m ) ) {
+			$name = strtoupper( $m[1] ) . str_pad( $m[2], 3, '0', STR_PAD_LEFT ) . $m[3];
+		} else {
+			return null;
+		}
+		if ( $name === null ) {
+			return null;
+		}
+		$codePoint = IntlChar::charFromName( "EGYPTIAN HIEROGLYPH $name" );
+		if ( $codePoint === null || $codePoint < self::FIRST_CODE_POINT || $codePoint > self::LAST_CODE_POINT ) {
+			if ( array_key_exists( $code, self::UNICODE_OVERRIDES ) || isset( self::SMALL_VARIANTS[$code] ) ) {
+				$this->fatalError( "Override for $code names unknown character $name\n" );
+			}
+			return null;
+		}
+		return $codePoint;
+	}
+
+	/**
+	 * Reads the ink boxes of the Egyptian hieroglyphs in a TrueType font
+	 *
+	 * @param string $path
+	 * @return array<int,int[]> Code point => [ xMin, yMin, xMax, yMax ] in 1/1000 em
+	 */
+	private function readGlyphBounds( string $path ): array {
+		$data = file_get_contents( $path );
+		if ( $data === false ) {
+			$this->fatalError( "Cannot read $path\n" );
+		}
+		$uint16 = static fn ( int $offset ): int => unpack( 'n', $data, $offset )[1];
+		$uint32 = static fn ( int $offset ): int => unpack( 'N', $data, $offset )[1];
+		$int16 = static fn ( int $offset ): int => ( $uint16( $offset ) ^ 0x8000 ) - 0x8000;
+
+		$tables = [];
+		for ( $i = 0; $i < $uint16( 4 ); $i++ ) {
+			$record = 12 + 16 * $i;
+			$tables[substr( $data, $record, 4 )] = $uint32( $record + 8 );
+		}
+		foreach ( [ 'head', 'maxp', 'loca', 'glyf', 'cmap' ] as $tag ) {
+			if ( !isset( $tables[$tag] ) ) {
+				$this->fatalError( "$path is not a TrueType font, it has no $tag table\n" );
+			}
+		}
+		$unitsPerEm = $uint16( $tables['head'] + 18 );
+		$longLoca = $int16( $tables['head'] + 50 ) === 1;
+		$numGlyphs = $uint16( $tables['maxp'] + 4 );
+
+		// The header of each glyph holds its bounding box
+		$glyphBounds = static function ( int $glyph ) use (
+			$uint16, $uint32, $int16, $tables, $longLoca, $numGlyphs, $unitsPerEm
+		): ?array {
+			if ( $glyph >= $numGlyphs ) {
+				return null;
+			}
+			if ( $longLoca ) {
+				$start = $uint32( $tables['loca'] + 4 * $glyph );
+				$end = $uint32( $tables['loca'] + 4 * $glyph + 4 );
+			} else {
+				$start = 2 * $uint16( $tables['loca'] + 2 * $glyph );
+				$end = 2 * $uint16( $tables['loca'] + 2 * $glyph + 2 );
+			}
+			if ( $end <= $start ) {
+				// No outline
+				return null;
+			}
+			$offset = $tables['glyf'] + $start;
+			return array_map(
+				static fn ( int $offset ): int => (int)round( $int16( $offset ) * 1000 / $unitsPerEm ),
+				[ $offset + 2, $offset + 4, $offset + 6, $offset + 8 ]
+			);
+		};
+
+		// Character to glyph mapping, format 12 covers code points outside the BMP
+		$subtable = null;
+		for ( $i = 0; $i < $uint16( $tables['cmap'] + 2 ); $i++ ) {
+			$offset = $tables['cmap'] + $uint32( $tables['cmap'] + 4 + 8 * $i + 4 );
+			if ( $uint16( $offset ) === 12 ) {
+				$subtable = $offset;
+				break;
+			}
+		}
+		if ( $subtable === null ) {
+			$this->fatalError( "$path has no character map for code points outside the BMP\n" );
+		}
+
+		$bounds = [];
+		for ( $i = 0; $i < $uint32( $subtable + 12 ); $i++ ) {
+			$group = $subtable + 16 + 12 * $i;
+			$first = $uint32( $group );
+			$firstGlyph = $uint32( $group + 8 );
+			$last = min( $uint32( $group + 4 ), self::LAST_CODE_POINT );
+			for ( $codePoint = max( $first, self::FIRST_CODE_POINT ); $codePoint <= $last; $codePoint++ ) {
+				$box = $glyphBounds( $firstGlyph + $codePoint - $first );
+				if ( $box !== null ) {
+					$bounds[$codePoint] = $box;
+				}
+			}
+		}
+		return $bounds;
 	}
 
 	/**

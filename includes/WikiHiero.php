@@ -32,11 +32,13 @@ use MediaWiki\Parser\Parser;
 
 class WikiHiero {
 	public const string IMAGE_EXT = 'png';
-	private const string IMAGE_PREFIX = 'hiero_';
+	public const string IMAGE_PREFIX = 'hiero_';
 
 	private const int CARTOUCHE_WIDTH = 2;
 	private const int IMAGE_MARGIN = 1;
 	private const int MAX_HEIGHT = 44;
+	/** Pixels per em of signs rendered as text. A tall sign is about 1em high. */
+	private const int TEXT_SCALE = 34;
 
 	private const string TABLE_START = '<table class="mw-hiero-table">';
 
@@ -48,6 +50,11 @@ class WikiHiero {
 	private static array $prefabs;
 	/** @var array<string, array{0:int,1:int}> */
 	private static array $files;
+	/**
+	 * Signs rendered as text: code => [ code point, xMin, yMin, xMax, yMax, size factor ]
+	 * @var array<string, array{0:int,1:int,2:int,3:int,4:int,5?:float}>
+	 */
+	private static array $unicode;
 
 	public function __construct( ?Config $config = null ) {
 		$this->config = $config ?: MediaWikiServices::getInstance()->getMainConfig();
@@ -67,6 +74,7 @@ class WikiHiero {
 		self::$phonemes = $wh_phonemes;
 		self::$prefabs = $wh_prefabs;
 		self::$files = $wh_files;
+		self::$unicode = $wh_unicode;
 	}
 
 	/**
@@ -93,11 +101,7 @@ class WikiHiero {
 	 * @return string a string to add to the stream
 	 */
 	private function renderGlyph( string $glyph, $height = null ): string {
-		// Support skins with night theme.
-		$imageClass = 'skin-invert';
-		if ( $this->isMirrored( $glyph ) ) {
-			$imageClass .= ' mw-mirrored';
-		}
+		$mirrored = $this->isMirrored( $glyph );
 		$glyph = $this->extractCode( $glyph );
 
 		if ( $glyph == '..' ) {
@@ -111,22 +115,22 @@ class WikiHiero {
 
 		if ( $glyph == '<' || $glyph == '>' ) {
 			// Render cartouches
-			return $this->renderGlyphImage( $glyph, self::MAX_HEIGHT, null, $imageClass );
+			return $this->renderGlyphImage( $glyph, self::MAX_HEIGHT, null, $mirrored );
 		}
 
-		return $this->renderGlyphImage( $glyph, $height, self::IMAGE_MARGIN, $imageClass );
+		return $this->renderGlyphImage( $glyph, $height, self::IMAGE_MARGIN, $mirrored );
 	}
 
 	/**
-	 * Renders a glyph into an <img> tag
+	 * Renders a glyph as a Unicode character if possible, otherwise into an <img> tag
 	 *
 	 * @param string $glyph Glyph to render
 	 * @param int|null $height Image height, if null don't set explicitly
 	 * @param int|null $margin Margin, if null don't set
-	 * @param string|null $class Class for <img> tag
+	 * @param bool $mirrored Whether to mirror the glyph horizontally
 	 * @return string Rendered HTML
 	 */
-	private function renderGlyphImage( $glyph, $height = null, $margin = null, $class = null ) {
+	private function renderGlyphImage( $glyph, $height = null, $margin = null, bool $mirrored = false ) {
 		if ( array_key_exists( $glyph, self::$phonemes ) ) {
 			$code = self::$phonemes[$glyph];
 			$fileName = $code;
@@ -135,11 +139,19 @@ class WikiHiero {
 		} else {
 			$fileName = $title = $glyph;
 		}
+		$style = $margin === null ? null : "margin: {$margin}px;";
+		if ( array_key_exists( $fileName, self::$unicode ) ) {
+			return $this->renderSign( $fileName, $height, $style, $mirrored, $title );
+		}
 		if ( !array_key_exists( $fileName, self::$files ) ) {
 			return htmlspecialchars( $glyph );
 		}
 
-		$style = $margin === null ? null : "margin: {$margin}px;";
+		// Support skins with night theme.
+		$class = 'skin-invert';
+		if ( $mirrored ) {
+			$class .= ' mw-mirrored';
+		}
 		$attribs = [
 			'class' => $class,
 			'style' => $style,
@@ -149,6 +161,101 @@ class WikiHiero {
 			'alt' => $glyph,
 		];
 		return Html::element( 'img', $attribs );
+	}
+
+	/**
+	 * Renders a glyph as a Unicode character
+	 *
+	 * The outer span is the box of the sign, see getTextSize(). The inner span is
+	 * positioned so that the ink of the character is centered in that box and
+	 * fills it in at least one direction.
+	 *
+	 * @param string $fileName Code of the glyph
+	 * @param int|null $height Box height, if null use the natural height
+	 * @param string|null $style Additional style for the box
+	 * @param bool $mirrored Whether to mirror the glyph horizontally
+	 * @param string $title Tooltip
+	 * @return string Rendered HTML
+	 */
+	private function renderSign(
+		string $fileName, ?int $height, ?string $style, bool $mirrored, string $title
+	): string {
+		[ $naturalWidth, $naturalHeight ] = self::getTextSize( $fileName );
+		[ $codePoint, $xMin, $yMin, $xMax, $yMax ] = self::$unicode[$fileName];
+
+		$height = max( 1, $height ?? $naturalHeight );
+		$width = $naturalWidth * $height / $naturalHeight;
+		$inkWidth = max( 1, $xMax - $xMin ) / 1000;
+		$inkHeight = max( 1, $yMax - $yMin ) / 1000;
+		// Integer font sizes avoid rounding differences of font metrics between browsers
+		$fontSize = max( 1, floor( min( $height / $inkHeight, $width / $inkWidth ) ) );
+		// The font has ascent 1em and descent 0, so with line-height 1 the baseline is 1em down
+		$left = ( $width - $inkWidth * $fontSize ) / 2 - $xMin / 1000 * $fontSize;
+		$top = ( $height - $inkHeight * $fontSize ) / 2 - ( 1 - $yMax / 1000 ) * $fontSize;
+
+		$class = 'mw-hiero-sign';
+		if ( $mirrored ) {
+			$class .= ' mw-mirrored';
+		}
+		return Html::rawElement(
+			'span',
+			[
+				'class' => $class,
+				'style' => 'width: ' . self::formatPx( $width ) . '; height: ' . self::formatPx( $height ) . ';'
+					. ( $style === null ? '' : " $style" ),
+				'title' => $title,
+			],
+			Html::element(
+				'span',
+				[
+					'style' => 'font-size: ' . self::formatPx( $fontSize ) . '; left: ' . self::formatPx( $left )
+						. '; top: ' . self::formatPx( $top ) . ';',
+				],
+				mb_chr( $codePoint, 'UTF-8' )
+			)
+		);
+	}
+
+	/**
+	 * Gets the natural size of a sign: the ink box of its glyph if it is rendered
+	 * as text, otherwise the size of its image
+	 *
+	 * @param string $code
+	 * @return array{0:int,1:int}|null [ width, height ] in pixels, null if the sign is unknown
+	 */
+	private static function getSize( string $code ): ?array {
+		if ( isset( self::$unicode[$code] ) ) {
+			return self::getTextSize( $code );
+		}
+		return self::$files[$code] ?? null;
+	}
+
+	/**
+	 * @param string $code Code of a sign rendered as text
+	 * @return array{0:int,1:int} [ width, height ] in pixels
+	 */
+	private static function getTextSize( string $code ): array {
+		[ , $xMin, $yMin, $xMax, $yMax ] = self::$unicode[$code];
+		$scale = self::TEXT_SCALE * ( self::$unicode[$code][5] ?? 1 ) / 1000;
+		return [
+			max( 1, (int)round( ( $xMax - $xMin ) * $scale ) ),
+			max( 1, (int)round( ( $yMax - $yMin ) * $scale ) ),
+		];
+	}
+
+	/**
+	 * Formats a CSS pixel length with at most two decimals
+	 */
+	private static function formatPx( float $value ): string {
+		// Not round(): PHP 8.4 changed its result for values such as -11.134999999999998
+		$hundredths = (int)floor( $value * 100 + 0.5 );
+		if ( $hundredths === 0 ) {
+			return '0';
+		}
+		$abs = abs( $hundredths );
+		$fraction = rtrim( sprintf( '%02d', $abs % 100 ), '0' );
+		return ( $hundredths < 0 ? '-' : '' ) . intdiv( $abs, 100 )
+			. ( $fraction === '' ? '' : ".$fraction" ) . 'px';
 	}
 
 	/**
@@ -202,8 +309,9 @@ class WikiHiero {
 			$margin += 2 * self::CARTOUCHE_WIDTH;
 		}
 
-		if ( array_key_exists( $glyph, self::$files ) ) {
-			$height = $margin + self::$files[$glyph][1];
+		$size = self::getSize( $glyph );
+		if ( $size !== null ) {
+			$height = $margin + $size[1];
 			if ( $total ) {
 				if ( $total > self::MAX_HEIGHT ) {
 					return intval( $height * self::MAX_HEIGHT / $total ) - $margin;
@@ -313,8 +421,9 @@ class WikiHiero {
 							} else {
 								$glyph = $t;
 							}
-							if ( array_key_exists( $glyph, self::$files ) ) {
-								$height = 2 + self::$files[$glyph][1];
+							$size = self::getSize( $glyph );
+							if ( $size !== null ) {
+								$height = 2 + $size[1];
 							}
 						}
 					}
@@ -369,12 +478,16 @@ class WikiHiero {
 	}
 
 	/**
-	 * Returns a list of image files used by this extension
+	 * Returns all signs, rendered as text or as images
 	 *
-	 * @return array<string, array{0:int,1:int}> list of files in format 'file' => [ width, height ]
+	 * @return array<string, array{0:int,1:int}> code => [ width, height ]
 	 */
 	public function getFiles(): array {
-		return self::$files;
+		$sizes = self::$files;
+		foreach ( self::$unicode as $code => $unused ) {
+			$sizes[$code] = self::getTextSize( (string)$code );
+		}
+		return $sizes;
 	}
 
 	/**
