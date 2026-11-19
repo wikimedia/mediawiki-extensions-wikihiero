@@ -1,7 +1,7 @@
 <?php
 
-// File created by generateTables.php version 626da0e2e593ca5fb990aa3d72e0d96f1ef638d3
-// on 2026-11-30 at 18:12
+// File created by generateTables.php version 899448e60b3c0d62c2f00ee7397673167c105cbd
+// on 2026-11-30 at 18:14
 
 $wh_prefabs = [
 	"a&A1",
@@ -176,16 +176,6 @@ $wh_files   = [
 	"Ba19s" => [ 4, 20 ],
 	"BLACKDOT" => [ 12, 12 ],
 	"Ca0" => [ 5, 50 ],
-	"Ca1" => [ 14, 48 ],
-	"Ca1a" => [ 14, 50 ],
-	"Ca2" => [ 16, 50 ],
-	"Ca2a" => [ 16, 48 ],
-	"Cah1" => [ 5, 48 ],
-	"Cah1a" => [ 5, 50 ],
-	"Cah2" => [ 14, 48 ],
-	"Cah2a" => [ 14, 50 ],
-	"Cah3" => [ 14, 48 ],
-	"Cah3a" => [ 14, 50 ],
 	"D&d&t" => [ 35, 38 ],
 	"D&d" => [ 35, 38 ],
 	"D&ra" => [ 35, 38 ],

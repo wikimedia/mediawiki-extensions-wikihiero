@@ -18,8 +18,131 @@ table.mw-hiero-table td {
 	vertical-align: middle;
 }
 
-.mw-hiero-box {
-	background: @background-color-inverted;
+table.mw-hiero-table td.mw-hiero-cartouche,
+table.mw-hiero-table td.mw-hiero-cartouche-end,
+td.mw-hiero-cartouche-end::after {
+	border: 0 solid @color-emphasized;
+}
+
+table.mw-hiero-table td.mw-hiero-cartouche {
+	border-top-width: 2px;
+	border-bottom-width: 2px;
+}
+
+table.mw-hiero-table td.mw-hiero-cartouche-end {
+	position: relative;
+	height: 44px;
+	border-top-width: 2px;
+	border-bottom-width: 2px;
+}
+
+td.mw-hiero-cartouche-end::after {
+	position: absolute;
+}
+
+/* Widths and shapes follow the images that these cells replace, scaled to 44px */
+table.mw-hiero-table {
+	td.mw-hiero-cartouche-Ca1 {
+		width: 11px;
+		border-left-width: 2px;
+		border-radius: 100% 0 0 100% / 50% 0 0 50%;
+	}
+
+	td.mw-hiero-cartouche-Ca1a {
+		width: 11px;
+		border-right-width: 2px;
+		border-radius: 0 100% 100% 0 / 0 50% 50% 0;
+	}
+
+	td.mw-hiero-cartouche-Ca2 {
+		width: 13px;
+		border-right-width: 2px;
+		border-radius: 0 100% 100% 0 / 0 50% 50% 0;
+	}
+
+	td.mw-hiero-cartouche-Ca2a {
+		width: 13px;
+		border-left-width: 2px;
+		border-radius: 100% 0 0 100% / 50% 0 0 50%;
+	}
+
+	td.mw-hiero-cartouche-Cah1,
+	td.mw-hiero-cartouche-Cah2,
+	td.mw-hiero-cartouche-Cah3 {
+		border-left-width: 2px;
+	}
+
+	td.mw-hiero-cartouche-Cah1a,
+	td.mw-hiero-cartouche-Cah2a,
+	td.mw-hiero-cartouche-Cah3a {
+		border-right-width: 2px;
+	}
+
+	td.mw-hiero-cartouche-Cah1,
+	td.mw-hiero-cartouche-Cah1a {
+		width: 3px;
+	}
+
+	td.mw-hiero-cartouche-Cah2,
+	td.mw-hiero-cartouche-Cah2a,
+	td.mw-hiero-cartouche-Cah3,
+	td.mw-hiero-cartouche-Cah3a {
+		width: 11px;
+	}
+}
+
+/* The end bar of a cartouche */
+td.mw-hiero-cartouche-Ca2::after,
+td.mw-hiero-cartouche-Ca2a::after {
+	content: '';
+	top: -2px;
+	bottom: -2px;
+	width: 2px;
+	background-color: @color-emphasized;
+}
+
+td.mw-hiero-cartouche-Ca2::after {
+	right: -2px;
+}
+
+td.mw-hiero-cartouche-Ca2a::after {
+	left: -2px;
+}
+
+/* The small box of a serekh */
+td.mw-hiero-cartouche-Cah2::after,
+td.mw-hiero-cartouche-Cah2a::after,
+td.mw-hiero-cartouche-Cah3::after,
+td.mw-hiero-cartouche-Cah3a::after {
+	content: '';
+}
+
+td.mw-hiero-cartouche-Cah2::after,
+td.mw-hiero-cartouche-Cah2a::after {
+	top: 73%;
+	bottom: 0;
+	border-top-width: 2px;
+}
+
+td.mw-hiero-cartouche-Cah3::after,
+td.mw-hiero-cartouche-Cah3a::after {
+	top: 0;
+	height: 27%;
+	border-bottom-width: 2px;
+}
+
+td.mw-hiero-cartouche-Cah2::after,
+td.mw-hiero-cartouche-Cah3::after {
+	left: 0;
+	right: 1px;
+	border-right-width: 2px;
+}
+
+td.mw-hiero-cartouche-Cah2a::after,
+td.mw-hiero-cartouche-Cah3a::after {
+	left: 1px;
+	right: 0;
+	border-left-width: 2px;
 }
 
 .mw-mirrored {

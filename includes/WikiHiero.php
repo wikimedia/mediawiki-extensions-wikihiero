@@ -42,6 +42,11 @@ class WikiHiero {
 
 	private const string TABLE_START = '<table class="mw-hiero-table">';
 
+	/** Ends of cartouches and serekhs, drawn with CSS */
+	private const array CARTOUCHE_ENDS = [
+		'Ca1', 'Ca1a', 'Ca2', 'Ca2a', 'Cah1', 'Cah1a', 'Cah2', 'Cah2a', 'Cah3', 'Cah3a',
+	];
+
 	private Config $config;
 
 	/** @var string[] */
@@ -111,11 +116,6 @@ class WikiHiero {
 		if ( $glyph == '.' ) {
 			// Render half-width void block
 			return $this->renderVoidBlock( self::MAX_HEIGHT / 2 );
-		}
-
-		if ( $glyph == '<' || $glyph == '>' ) {
-			// Render cartouches
-			return $this->renderGlyphImage( $glyph, self::MAX_HEIGHT, null, $mirrored );
 		}
 
 		return $this->renderGlyphImage( $glyph, $height, self::IMAGE_MARGIN, $mirrored );
@@ -272,6 +272,22 @@ class WikiHiero {
 		);
 	}
 
+	/**
+	 * Returns a table cell with the end of a cartouche or serekh
+	 *
+	 * The cell takes the height of the row, so the end joins the borders of the middle cell.
+	 */
+	private function renderCartoucheEnd( string $glyph ): string {
+		$code = self::$phonemes[$glyph] ?? $glyph;
+		if ( !in_array( $code, self::CARTOUCHE_ENDS, true ) ) {
+			return '<td>' . $this->renderGlyph( $glyph ) . '</td>';
+		}
+		return Html::element( 'td', [
+			'class' => "mw-hiero-cartouche-end mw-hiero-cartouche-$code",
+			'title' => $glyph,
+		] );
+	}
+
 	private function getImageUrl( string $fileName ): string {
 		$url = self::getImagePath() . self::IMAGE_PREFIX . $fileName . '.' . self::IMAGE_EXT;
 		return OutputPage::transformResourcePath( $this->config, $url );
@@ -354,20 +370,15 @@ class WikiHiero {
 					$tableHtml = '</tr></table>' . self::TABLE_START . "<tr>\n";
 				} elseif ( str_contains( $code[0], '<' ) ) {
 					// start cartouche
-					$contentHtml .= '<td>' . $this->renderGlyph( $code[0] ) . '</td>';
+					$contentHtml .= $this->renderCartoucheEnd( $code[0] );
 					$is_cartouche = true;
-					$contentHtml .= '<td>' .
-						self::TABLE_START . "<tr><td class=\"mw-hiero-box\" style=\"height: " .
-						self::CARTOUCHE_WIDTH . "px;\"></td></tr><tr><td>" . self::TABLE_START .
-						"<tr>";
+					$contentHtml .= '<td class="mw-hiero-cartouche">' . self::TABLE_START . '<tr>';
 
 				} elseif ( str_contains( $code[0], '>' ) ) {
 					// end cartouche
-					$contentHtml .= "</tr></table></td></tr><tr><td class=\"mw-hiero-box\" " .
-						"style=\"height: " . self::CARTOUCHE_WIDTH .
-						'px;"></td></tr></table></td>';
+					$contentHtml .= '</tr></table></td>';
 					$is_cartouche = false;
-					$contentHtml .= '<td>' . $this->renderGlyph( $code[0] ) . '</td>';
+					$contentHtml .= $this->renderCartoucheEnd( $code[0] );
 
 				} elseif ( $code[0] != '' ) {
 					// assume it's a glyph or '..' or '.'
