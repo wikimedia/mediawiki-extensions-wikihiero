@@ -60,10 +60,7 @@ class GenerateTables extends Maintenance {
 		'A21A' => null, 'Aa41' => null, 'M43A' => null,
 		// Variants that would share one character with another sign.
 		'N33B' => null, 'N33C' => null, 'N35B' => null,
-		// Strokes, which the text stroke makes too heavy or the font draws too thin.
-		'Z1' => null, 'Z1s' => null, 'Z2' => null, 'Z2s' => null, 'Z2ss' => null, 'Z3' => null,
-		'Z3A' => null, 'Z3as' => null, 'Z4' => null, 'Z4B' => null, 'Z91' => null, 'Z92' => null,
-		'Z93' => null, 'Z94' => null,
+		// The strokes Z1-Z4 and Z91-Z95 are drawn with CSS, see WikiHiero::SHAPES.
 	];
 
 	/** Small variants of a sign: code => Unicode name of the sign */

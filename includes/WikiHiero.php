@@ -47,6 +47,45 @@ class WikiHiero {
 		'Ca1', 'Ca1a', 'Ca2', 'Ca2a', 'Cah1', 'Cah1a', 'Cah2', 'Cah2a', 'Cah3', 'Cah3a',
 	];
 
+	/**
+	 * Signs drawn with CSS: code => [ width, height ] of the image they replace.
+	 * The CSS draws each shape in a box of that size, so it scales like the image did.
+	 */
+	private const array SHAPES = [
+		// Brackets
+		'Ba14' => [ 8, 40 ], 'Ba14s' => [ 6, 20 ], 'Ba15' => [ 8, 40 ], 'Ba15s' => [ 6, 20 ],
+		'Ba16' => [ 11, 40 ], 'Ba16s' => [ 6, 20 ], 'Ba17' => [ 8, 40 ], 'Ba17s' => [ 7, 20 ],
+		'Ba18' => [ 8, 40 ], 'Ba18s' => [ 6, 20 ], 'Ba19' => [ 6, 40 ], 'Ba19s' => [ 4, 20 ],
+		// Strokes
+		'Z1' => [ 4, 16 ], 'Z1s' => [ 4, 11 ], 'Z2' => [ 38, 11 ], 'Z2s' => [ 28, 11 ],
+		'Z2ss' => [ 18, 11 ], 'Z3' => [ 2, 38 ], 'Z3A' => [ 11, 38 ], 'Z3as' => [ 11, 18 ],
+		'Z4' => [ 16, 14 ], 'Z4B' => [ 20, 20 ], 'Z91' => [ 12, 4 ], 'Z92' => [ 12, 15 ],
+		'Z93' => [ 12, 26 ], 'Z94' => [ 12, 38 ], 'Z95' => [ 12, 38 ],
+		// Editorial marks
+		'BLACKDOT' => [ 12, 12 ], 'Ca0' => [ 5, 50 ], 'QUERY' => [ 18, 28 ],
+		'TWO' => [ 21, 24 ], 'THREE' => [ 34, 24 ], 'VTHREE' => [ 25, 34 ],
+		'HASH' => [ 30, 38 ], 'H_HASH' => [ 38, 16 ], 'V_HASH' => [ 15, 38 ], 'Q_HASH' => [ 20, 20 ],
+		'hatching' => [ 75, 46 ],
+		// Blank, so they need no CSS
+		'SPACE' => [ 38, 13 ], 'H_SPACE' => [ 5, 15 ], 'Tr_SPACE' => [ 38, 13 ], 'Tr_HSPACE' => [ 5, 15 ],
+	];
+
+	/**
+	 * Shapes that are another shape turned around: code => [ shape, rotated ].
+	 * The shape is mirrored horizontally, or rotated by 180 degrees if rotated is true.
+	 */
+	private const array SHAPE_VARIANTS = [
+		'Ba14a' => [ 'Ba14', true ], 'Ba14as' => [ 'Ba14s', true ],
+		'Ba15a' => [ 'Ba15', false ], 'Ba15as' => [ 'Ba15s', false ],
+		'Ba16a' => [ 'Ba16', false ], 'Ba16as' => [ 'Ba16s', false ],
+		'Ba17a' => [ 'Ba17', false ], 'Ba17as' => [ 'Ba17s', false ],
+		'Ba18a' => [ 'Ba18', false ], 'Ba18as' => [ 'Ba18s', false ],
+		'Ba19a' => [ 'Ba19', false ], 'Ba19as' => [ 'Ba19s', false ],
+	];
+
+	/** Shapes that are a character: code => character */
+	private const array SHAPE_TEXT = [ 'QUERY' => '?' ];
+
 	private Config $config;
 
 	/** @var string[] */
@@ -143,6 +182,9 @@ class WikiHiero {
 		if ( array_key_exists( $fileName, self::$unicode ) ) {
 			return $this->renderSign( $fileName, $height, $style, $mirrored, $title );
 		}
+		if ( self::getShapeSize( $fileName ) !== null ) {
+			return $this->renderShape( $fileName, $height, $style, $mirrored, $title );
+		}
 		if ( !array_key_exists( $fileName, self::$files ) ) {
 			return htmlspecialchars( $glyph );
 		}
@@ -217,8 +259,61 @@ class WikiHiero {
 	}
 
 	/**
+	 * Renders a sign that is drawn with CSS, see SHAPES
+	 *
+	 * @param string $code Code of the sign
+	 * @param int|null $height Box height, if null use the natural height
+	 * @param string|null $style Additional style for the box
+	 * @param bool $mirrored Whether to mirror the sign horizontally
+	 * @param string $title Tooltip
+	 * @return string Rendered HTML
+	 */
+	private function renderShape(
+		string $code, ?int $height, ?string $style, bool $mirrored, string $title
+	): string {
+		[ $naturalWidth, $naturalHeight ] = self::getShapeSize( $code );
+		$height = max( 1, $height ?? $naturalHeight );
+		$width = $naturalWidth * $height / $naturalHeight;
+
+		$class = 'mw-hiero-shape';
+		[ $shape, $rotated ] = self::SHAPE_VARIANTS[$code] ?? [ $code, false ];
+		$class .= " mw-hiero-shape-$shape";
+		if ( $mirrored xor ( $shape !== $code && !$rotated ) ) {
+			$class .= ' mw-mirrored';
+		}
+		if ( $rotated ) {
+			$class .= ' mw-hiero-rotated';
+		}
+
+		$css = 'width: ' . self::formatPx( $width ) . '; height: ' . self::formatPx( $height ) . ';';
+		$text = self::SHAPE_TEXT[$code] ?? '';
+		if ( $text !== '' ) {
+			// The ink of the character is about 0.65em high, as in the image
+			$css .= ' font-size: ' . self::formatPx( $height * 0.9 ) . '; line-height: '
+				. self::formatPx( $height ) . ';';
+		}
+		return Html::element(
+			'span',
+			[
+				'class' => $class,
+				'style' => $css . ( $style === null ? '' : " $style" ),
+				'title' => $title,
+			],
+			$text
+		);
+	}
+
+	/**
+	 * @param string $code
+	 * @return array{0:int,1:int}|null [ width, height ] in pixels, null if the sign is not drawn with CSS
+	 */
+	private static function getShapeSize( string $code ): ?array {
+		return self::SHAPES[ self::SHAPE_VARIANTS[$code][0] ?? $code ] ?? null;
+	}
+
+	/**
 	 * Gets the natural size of a sign: the ink box of its glyph if it is rendered
-	 * as text, otherwise the size of its image
+	 * as text, otherwise the size of its image or of the image that its shape replaces
 	 *
 	 * @param string $code
 	 * @return array{0:int,1:int}|null [ width, height ] in pixels, null if the sign is unknown
@@ -227,7 +322,7 @@ class WikiHiero {
 		if ( isset( self::$unicode[$code] ) ) {
 			return self::getTextSize( $code );
 		}
-		return self::$files[$code] ?? null;
+		return self::$files[$code] ?? self::getShapeSize( $code );
 	}
 
 	/**
@@ -489,12 +584,15 @@ class WikiHiero {
 	}
 
 	/**
-	 * Returns all signs, rendered as text or as images
+	 * Returns all signs, rendered as text, as images or with CSS
 	 *
 	 * @return array<string, array{0:int,1:int}> code => [ width, height ]
 	 */
 	public function getFiles(): array {
 		$sizes = self::$files;
+		foreach ( self::SHAPES + self::SHAPE_VARIANTS as $code => $unused ) {
+			$sizes[$code] = self::getShapeSize( $code );
+		}
 		foreach ( self::$unicode as $code => $unused ) {
 			$sizes[$code] = self::getTextSize( (string)$code );
 		}

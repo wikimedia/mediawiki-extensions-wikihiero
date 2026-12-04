@@ -149,6 +149,320 @@ td.mw-hiero-cartouche-Cah3a::after {
 	transform: scaleX( -1 );
 }
 
+/* Signs drawn with CSS, see WikiHiero::SHAPES. The box has the proportions of the
+image that the sign replaces, so the shapes are given in pixels of that image,
+in a box of @shape-width × @shape-height, and scale with the box. */
+.mw-hiero-shape {
+	display: inline-block;
+	/* Puts the baseline at the bottom edge, as for an image, also if there is text */
+	overflow: hidden;
+	color: @color-emphasized;
+	background-repeat: no-repeat;
+	text-align: center;
+}
+
+.mw-hiero-rotated {
+	transform: rotate( 180deg );
+}
+
+.mw-hiero-rotated.mw-mirrored {
+	transform: scaleY( -1 );
+}
+
+/* A filled rectangle at @x, @y of @width × @height.
+A percentage position aligns that point of the rectangle with the same point of the box. */
+.mw-hiero-rect( @x, @y, @width, @height ) {
+	background-image+: linear-gradient( @color-emphasized, @color-emphasized );
+	// stylelint-disable-next-line plugin/no-unsupported-browser-features -- Less max(), not CSS
+	background-position+: percentage( ( @x / max( @shape-width - @width, 1 ) ) ) percentage( ( @y / max( @shape-height - @height, 1 ) ) );
+	background-size+: percentage( ( @width / @shape-width ) ) percentage( ( @height / @shape-height ) );
+}
+
+/* A line between two corners of the rectangle at @x, @y of @width × @height,
+going down (from top left to bottom right) or up (from bottom left to top right) */
+.mw-hiero-line( @x, @y, @width, @height, @direction, @thickness: 1px ) {
+	@corner: if( ( @direction = down ), top right, bottom right );
+	background-image+: linear-gradient( to @corner, transparent calc( 50% - @thickness / 2 ), @color-emphasized calc( 50% - @thickness / 4 ), @color-emphasized calc( 50% + @thickness / 4 ), transparent calc( 50% + @thickness / 2 ) );
+	// stylelint-disable-next-line plugin/no-unsupported-browser-features -- Less max(), not CSS
+	background-position+: percentage( ( @x / max( @shape-width - @width, 1 ) ) ) percentage( ( @y / max( @shape-height - @height, 1 ) ) );
+	background-size+: percentage( ( @width / @shape-width ) ) percentage( ( @height / @shape-height ) );
+}
+
+/* Brackets */
+.mw-hiero-shape-Ba14 {
+	@shape-width: 8;
+	@shape-height: 40;
+	.mw-hiero-rect( 0, 0, 8, 1 );
+	.mw-hiero-rect( 0, 1, 1, 8 );
+}
+
+.mw-hiero-shape-Ba14s {
+	@shape-width: 6;
+	@shape-height: 20;
+	.mw-hiero-rect( 0, 0, 6, 1 );
+	.mw-hiero-rect( 0, 1, 1, 5 );
+}
+
+.mw-hiero-shape-Ba15 {
+	@shape-width: 8;
+	@shape-height: 40;
+	.mw-hiero-rect( 0, 0, 8, 1 );
+	.mw-hiero-rect( 0, 1, 1, 38 );
+	.mw-hiero-rect( 0, 39, 8, 1 );
+}
+
+.mw-hiero-shape-Ba15s {
+	@shape-width: 6;
+	@shape-height: 20;
+	.mw-hiero-rect( 0, 0, 6, 1 );
+	.mw-hiero-rect( 0, 1, 1, 18 );
+	.mw-hiero-rect( 0, 19, 6, 1 );
+}
+
+.mw-hiero-shape-Ba16 {
+	@shape-width: 11;
+	@shape-height: 40;
+	.mw-hiero-line( 1, 0, 10, 20, up );
+	.mw-hiero-line( 1, 20, 10, 20, down );
+}
+
+.mw-hiero-shape-Ba16s {
+	@shape-width: 6;
+	@shape-height: 20;
+	.mw-hiero-line( 1, 0, 5, 10, up );
+	.mw-hiero-line( 1, 10, 5, 10, down );
+}
+
+.mw-hiero-shape-Ba17 {
+	@shape-width: 8;
+	@shape-height: 40;
+	.mw-hiero-rect( 5, 0, 3, 1 );
+	.mw-hiero-rect( 4, 1, 2, 1 );
+	.mw-hiero-rect( 3, 2, 2, 1 );
+	.mw-hiero-rect( 3, 3, 1, 14 );
+	.mw-hiero-rect( 2, 17, 2, 1 );
+	.mw-hiero-rect( 1, 18, 2, 2 );
+	.mw-hiero-rect( 2, 20, 2, 1 );
+	.mw-hiero-rect( 3, 21, 1, 16 );
+	.mw-hiero-rect( 3, 37, 2, 1 );
+	.mw-hiero-rect( 4, 38, 2, 1 );
+	.mw-hiero-rect( 5, 39, 3, 1 );
+}
+
+.mw-hiero-shape-Ba17s {
+	@shape-width: 7;
+	@shape-height: 20;
+	.mw-hiero-rect( 5, 0, 2, 1 );
+	.mw-hiero-rect( 4, 1, 2, 1 );
+	.mw-hiero-rect( 3, 2, 2, 1 );
+	.mw-hiero-rect( 3, 3, 1, 5 );
+	.mw-hiero-rect( 2, 8, 2, 1 );
+	.mw-hiero-rect( 1, 9, 2, 2 );
+	.mw-hiero-rect( 2, 11, 2, 1 );
+	.mw-hiero-rect( 3, 12, 1, 5 );
+	.mw-hiero-rect( 3, 17, 2, 1 );
+	.mw-hiero-rect( 4, 18, 2, 1 );
+	.mw-hiero-rect( 5, 19, 2, 1 );
+}
+
+.mw-hiero-shape-Ba18 {
+	@shape-width: 8;
+	@shape-height: 40;
+	.mw-hiero-rect( 0, 0, 8, 1 );
+	.mw-hiero-rect( 0, 1, 1, 38 );
+	.mw-hiero-rect( 0, 39, 8, 1 );
+	.mw-hiero-rect( 4, 5, 1, 30 );
+}
+
+.mw-hiero-shape-Ba18s {
+	@shape-width: 6;
+	@shape-height: 20;
+	.mw-hiero-rect( 0, 0, 6, 1 );
+	.mw-hiero-rect( 0, 1, 1, 18 );
+	.mw-hiero-rect( 0, 19, 6, 1 );
+	.mw-hiero-rect( 3, 4, 1, 12 );
+}
+
+.mw-hiero-shape-Ba19 {
+	@shape-width: 6;
+	@shape-height: 40;
+	.mw-hiero-rect( 2, 0, 1, 22 );
+}
+
+.mw-hiero-shape-Ba19s {
+	@shape-width: 4;
+	@shape-height: 20;
+	.mw-hiero-rect( 1, 0, 1, 13 );
+}
+
+/* Strokes */
+.mw-hiero-shape-Z1 {
+	@shape-width: 4;
+	@shape-height: 16;
+	.mw-hiero-rect( 1, 0, 2, 16 );
+}
+
+.mw-hiero-shape-Z1s {
+	@shape-width: 4;
+	@shape-height: 11;
+	.mw-hiero-rect( 1, 0, 2, 11 );
+}
+
+.mw-hiero-shape-Z2 {
+	@shape-width: 38;
+	@shape-height: 11;
+	.mw-hiero-rect( 0, 0, 2, 11 );
+	.mw-hiero-rect( 18, 0, 2, 11 );
+	.mw-hiero-rect( 36, 0, 2, 11 );
+}
+
+.mw-hiero-shape-Z2s {
+	@shape-width: 28;
+	@shape-height: 11;
+	.mw-hiero-rect( 0, 0, 2, 11 );
+	.mw-hiero-rect( 13, 0, 2, 11 );
+	.mw-hiero-rect( 26, 0, 2, 11 );
+}
+
+.mw-hiero-shape-Z2ss {
+	@shape-width: 18;
+	@shape-height: 11;
+	.mw-hiero-rect( 0, 0, 2, 11 );
+	.mw-hiero-rect( 8, 0, 2, 11 );
+	.mw-hiero-rect( 16, 0, 2, 11 );
+}
+
+.mw-hiero-shape-Z3 {
+	@shape-width: 2;
+	@shape-height: 38;
+	.mw-hiero-rect( 0, 0, 2, 11 );
+	.mw-hiero-rect( 0, 14, 2, 10 );
+	.mw-hiero-rect( 0, 27, 2, 11 );
+}
+
+.mw-hiero-shape-Z3A {
+	@shape-width: 11;
+	@shape-height: 38;
+	.mw-hiero-rect( 0, 0, 11, 2 );
+	.mw-hiero-rect( 0, 18, 11, 2 );
+	.mw-hiero-rect( 0, 36, 11, 2 );
+}
+
+.mw-hiero-shape-Z3as {
+	@shape-width: 11;
+	@shape-height: 18;
+	.mw-hiero-rect( 0, 0, 11, 2 );
+	.mw-hiero-rect( 0, 8, 11, 2 );
+	.mw-hiero-rect( 0, 16, 11, 2 );
+}
+
+.mw-hiero-shape-Z4 {
+	@shape-width: 16;
+	@shape-height: 14;
+	.mw-hiero-line( 1, 0, 8, 14, down, 2.5px );
+	.mw-hiero-line( 7, 0, 8, 14, down, 2.5px );
+}
+
+/* Two boxes */
+.mw-hiero-shape-Z4B {
+	@shape-width: 20;
+	@shape-height: 20;
+	.mw-hiero-rect( 0, 0, 20, 2 );
+	.mw-hiero-rect( 0, 4, 20, 2 );
+	.mw-hiero-rect( 0, 0, 2, 6 );
+	.mw-hiero-rect( 18, 0, 2, 6 );
+	.mw-hiero-rect( 0, 14, 20, 2 );
+	.mw-hiero-rect( 0, 18, 20, 2 );
+	.mw-hiero-rect( 0, 14, 2, 6 );
+	.mw-hiero-rect( 18, 14, 2, 6 );
+}
+
+.mw-hiero-shape-Z91 {
+	@shape-width: 12;
+	@shape-height: 4;
+	.mw-hiero-rect( 0, 1, 12, 2 );
+}
+
+.mw-hiero-shape-Z92 {
+	@shape-width: 12;
+	@shape-height: 15;
+	.mw-hiero-rect( 0, 0, 12, 2 );
+	.mw-hiero-rect( 0, 13, 12, 2 );
+}
+
+.mw-hiero-shape-Z93 {
+	@shape-width: 12;
+	@shape-height: 26;
+	.mw-hiero-rect( 0, 0, 12, 2 );
+	.mw-hiero-rect( 0, 12, 12, 2 );
+	.mw-hiero-rect( 0, 24, 12, 2 );
+}
+
+.mw-hiero-shape-Z94 {
+	@shape-width: 12;
+	@shape-height: 38;
+	.mw-hiero-rect( 0, 0, 12, 2 );
+	.mw-hiero-rect( 0, 12, 12, 2 );
+	.mw-hiero-rect( 0, 24, 12, 2 );
+	.mw-hiero-rect( 0, 36, 12, 2 );
+}
+
+.mw-hiero-shape-Z95 {
+	@shape-width: 12;
+	@shape-height: 38;
+	.mw-hiero-rect( 0, 0, 12, 2 );
+	.mw-hiero-rect( 0, 9, 12, 2 );
+	.mw-hiero-rect( 0, 18, 12, 2 );
+	.mw-hiero-rect( 0, 27, 12, 2 );
+	.mw-hiero-rect( 0, 36, 12, 2 );
+}
+
+/* Editorial marks */
+.mw-hiero-shape-BLACKDOT {
+	border-radius: 50%;
+	background-color: @color-emphasized;
+}
+
+/* The middle of an old cartouche */
+.mw-hiero-shape-Ca0 {
+	@shape-width: 5;
+	@shape-height: 50;
+	.mw-hiero-rect( 0, 0, 5, 2 );
+	.mw-hiero-rect( 0, 46, 5, 2 );
+}
+
+.mw-hiero-shape-TWO {
+	@shape-width: 21;
+	@shape-height: 24;
+	.mw-hiero-rect( 3, 4, 2, 16 );
+	.mw-hiero-rect( 16, 4, 2, 16 );
+}
+
+.mw-hiero-shape-THREE {
+	@shape-width: 34;
+	@shape-height: 24;
+	.mw-hiero-rect( 3, 4, 2, 16 );
+	.mw-hiero-rect( 16, 4, 2, 16 );
+	.mw-hiero-rect( 29, 4, 2, 16 );
+}
+
+.mw-hiero-shape-VTHREE {
+	@shape-width: 25;
+	@shape-height: 34;
+	.mw-hiero-rect( 5, 4, 16, 2 );
+	.mw-hiero-rect( 5, 17, 16, 2 );
+	.mw-hiero-rect( 5, 30, 16, 2 );
+}
+
+/* Shading of a lost part of the text */
+.mw-hiero-shape-HASH,
+.mw-hiero-shape-H_HASH,
+.mw-hiero-shape-V_HASH,
+.mw-hiero-shape-Q_HASH,
+.mw-hiero-shape-hatching {
+	background-image: repeating-linear-gradient( 135deg, @color-emphasized 0, @color-emphasized 1px, transparent 1px, transparent 3.5px );
+}
+
 /* Noto Sans Egyptian Hieroglyphs, WOFF2 made from the TTF foreign resource, see README. This module is
 only added to pages with <hiero>, and the browser downloads the font only when a
 sign on the page is rendered as text.
