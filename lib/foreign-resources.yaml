@@ -9,7 +9,8 @@
 #   php maintenance/run.php manageForeignResources update \
 #     noto-sans-egyptian-hieroglyphs --extension WikiHiero
 #
-# After an update of the font, also run maintenance/generateTables.php.
+# After an update of the font, also make the WOFF2 file again (see README)
+# and run maintenance/generateTables.php.
 
 noto-sans-egyptian-hieroglyphs:
   # The release zip on GitHub redirects to an expiring URL, so the files come

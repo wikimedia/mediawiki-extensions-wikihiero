@@ -26,14 +26,14 @@ table.mw-hiero-table td {
 	transform: scaleX( -1 );
 }
 
-/* Noto Sans Egyptian Hieroglyphs, a foreign resource, see lib/foreign-resources.yaml. This module is
+/* Noto Sans Egyptian Hieroglyphs, WOFF2 made from the TTF foreign resource, see README. This module is
 only added to pages with <hiero>, and the browser downloads the font only when a
 sign on the page is rendered as text.
 No unicode-range: it must not exclude U+0020, else the line strut takes the
 metrics of a fallback font and moves the baseline. */
 @font-face {
 	font-family: 'Noto Sans Egyptian Hieroglyphs';
-	src: url( ../../lib/noto-sans-egyptian-hieroglyphs/NotoSansEgyptianHieroglyphs-Regular.ttf ) format( 'truetype' );
+	src: url( fonts/NotoSansEgyptianHieroglyphs-Regular.woff2 ) format( 'woff2' );
 	/* stylelint-disable-next-line plugin/no-unsupported-browser-features */
 	font-display: block;
 	/* The glyph positions are computed from the baseline. These values put the

@@ -44,6 +44,12 @@
 
  The font is an unmodified copy, managed as a foreign resource in
  lib/foreign-resources.yaml. That file also tells how to update it.
+ Browsers get a WOFF2 copy in modules/ext.wikihiero/fonts/. After a font
+ update, make it again (pip install fonttools brotli):
+
+   fonttools ttLib.woff2 compress \
+     -o modules/ext.wikihiero/fonts/NotoSansEgyptianHieroglyphs-Regular.woff2 \
+     lib/noto-sans-egyptian-hieroglyphs/NotoSansEgyptianHieroglyphs-Regular.ttf
 
  The images of the signs that are shown as text were deleted. The size
  of such a sign comes from the ink box of its glyph in the font.
