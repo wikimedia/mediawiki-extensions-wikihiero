@@ -36,6 +36,7 @@
 	"wikihiero-desc": "Doda značko <code>&lt;hiero&gt;</code> za prikaz [[Special:Hieroglyphs|hieroglifov]]",
 	"wikihiero-eol": "Konec vrstice",
 	"wikihiero-half-void": "Prazen blok polovične širine",
+	"wikihiero-help-link": "//en.wikipedia.org/wiki/Help:WikiHiero_syntax",
 	"wikihiero-input": "Vhodno besedilo",
 	"wikihiero-juxtaposition": "Vzporejanje",
 	"wikihiero-load-error": "Napaka pri nalaganju!",
@@ -52,6 +53,6 @@
 	"wikihiero-th-result": "Rezultat",
 	"wikihiero-visualeditor-mwhieroinspector-title": "Hieroglif",
 	"wikihiero-void": "Prazen blok polne širine",
-	"wikihiero-usage-tracking-category": "Strani, ki uporabljajo WikiHiero",
+	"wikihiero-usage-tracking-category": "Strani, ki uporabljajo razširitev WikiHiero",
 	"wikihiero-usage-tracking-category-desc": "Ta kategorija se samodejno doda stranem, ki uporabljajo razširitev WikiHiero"
 }
