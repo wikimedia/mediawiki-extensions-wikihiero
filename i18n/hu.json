@@ -46,6 +46,7 @@
 	"wikihiero-result": "Eredmény",
 	"wikihiero-separator": "Elválasztó",
 	"wikihiero-special-page-text": "Ezen a lapon kipróbálhatod a hieroglifák megjelenítését. Részletes leírás [$1 itt] található.",
+	"wikihiero-submit": "Elküldés",
 	"wikihiero-superposition": "Alosztó",
 	"wikihiero-syntax": "Szintaxis",
 	"wikihiero-th-code": "Kód",
@@ -54,5 +55,6 @@
 	"wikihiero-th-result": "Eredmény",
 	"wikihiero-visualeditor-mwhieroinspector-title": "Hieroglifák",
 	"wikihiero-void": "Teljes szélességű üres blokk",
-	"wikihiero-usage-tracking-category": "WikiHierót használó oldalak"
+	"wikihiero-usage-tracking-category": "A WikiHiero kiterjesztést használó lapok",
+	"wikihiero-usage-tracking-category-desc": "Ez a kategória automatikusan hozzáadódik a WikiHiero kiterjesztést használó lapokhoz."
 }
