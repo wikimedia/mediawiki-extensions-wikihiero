@@ -1,8 +1,11 @@
 {
 	"@metadata": {
 		"authors": [
-			"Dimension10"
+			"Dimension10",
+			"Srf123"
 		]
 	},
-	"wikihiero-comment": "ಟಿಪ್ಪಣಿ"
+	"wikihiero-comment": "ಟಿಪ್ಪಣಿ",
+	"wikihiero-result": "ಫಲಿತಾಂಶ",
+	"wikihiero-th-result": "ಫಲಿತಾಂಶ"
 }
