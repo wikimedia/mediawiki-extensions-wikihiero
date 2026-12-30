@@ -1,0 +1,33 @@
+{
+	"$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+	"bomFormat": "CycloneDX",
+	"specVersion": "1.6",
+	"serialNumber": "urn:uuid:550a4fb3-754e-4194-a7ac-388292fbe67c",
+	"version": 1,
+	"components": [
+		{
+			"type": "library",
+			"name": "noto-sans-egyptian-hieroglyphs",
+			"version": "2.002",
+			"licenses": [
+				{
+					"license": {
+						"id": "OFL-1.1"
+					}
+				}
+			],
+			"purl": "pkg:github/notofonts/egyptian-hieroglyphs@08dec90190624040743ebb4e28d5552ae3d60862",
+			"authors": [
+				{
+					"name": "The Noto Project Authors"
+				}
+			],
+			"externalReferences": [
+				{
+					"url": "https://github.com/notofonts/egyptian-hieroglyphs",
+					"type": "website"
+				}
+			]
+		}
+	]
+}
